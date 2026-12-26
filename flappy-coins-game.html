@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flappy Coins - Meta Ray-Ban Edition</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        .game-container {
+            background: white;
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 800px;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            border-radius: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat {
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 14px;
+            color: #fff;
+            opacity: 0.9;
+        }
+
+        .stat-value {
+            font-size: 28px;
+            font-weight: bold;
+            color: #fff;
+        }
+
+        .coin-icon {
+            display: inline-block;
+            width: 24px;
+            height: 24px;
+            background: radial-gradient(circle, #ffd700 0%, #ffa500 100%);
+            border-radius: 50%;
+            border: 2px solid #ff8c00;
+            margin-right: 5px;
+        }
+
+        #gameCanvas {
+            border-radius: 15px;
+            background: linear-gradient(180deg, #87CEEB 0%, #E0F7FA 100%);
+            cursor: pointer;
+            display: block;
+        }
+
+        .shop-container {
+            margin-top: 20px;
+            display: none;
+        }
+
+        .shop-container.active {
+            display: block;
+        }
+
+        .shop-header {
+            padding: 15px;
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            border-radius: 15px;
+            margin-bottom: 20px;
+            color: white;
+            text-align: center;
+        }
+
+        .shop-items {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+            padding: 10px;
+        }
+
+        .shop-item {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            border: 3px solid transparent;
+        }
+
+        .shop-item:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .shop-item.selected {
+            border-color: #ffd700;
+        }
+
+        .shop-icon {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 15px;
+        }
+
+        .shop-price {
+            font-size: 24px;
+            font-weight: bold;
+            color: #ffd700;
+            margin-bottom: 10px;
+        }
+
+        .shop-item h4 {
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .shop-item p {
+            color: #666;
+            font-size: 14px;
+            min-height: 40px;
+        }
+
+        .back-btn {
+            padding: 15px 30px;
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a24 100%);
+            color: white;
+            border: none;
+            border-radius: 15px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: transform 0.2s;
+        }
+
+        .back-btn:hover {
+            transform: scale(1.05);
+        }
+
+        .game-buttons {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .start-btn, .restart-btn {
+            padding: 15px 30px;
+            background: linear-gradient(135deg, #51cf66 0%, #4a7c5f 100%);
+            color: white;
+            border: none;
+            border-radius: 15px;
+            font-size: 20px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .restart-btn {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .game-title {
+            text-align: center;
+            color: white;
+            font-size: 48px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.3);
+        }
+
+        .game-instructions {
+            text-align: center;
+            color: white;
+            font-size: 18px;
+            margin-top: 10px;
+        }
+
+        .inventory {
+            display: flex;
+            gap: 5px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .inventory-item {
+            width: 30px;
+            height: 30px;
+            border-radius: 8px;
+            border: 2px solid rgba(255,255,255,0.5);
+            cursor: pointer;
+        }
+
+        .inventory-item:hover {
+            transform: scale(1.2);
+        }
+
+        .active-skin {
+            box-shadow: 0 0 15px #ffd700;
+        }
+
+        @media (min-width: 768px) {
+            .game-container {
+                padding: 30px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="header">
+            <div class="stat">
+                <div class="stat-label">SCORE</div>
+                <div class="stat-value" id="score">0</div>
+            </div>
+            <div class="stat">
+                <div class="stat-label">COINS</div>
+                <div class="stat-value"><span class="coin-icon"></span><span id="coins">0</span></div>
+            </div>
+        </div>
+
+        <canvas id="gameCanvas" width="320" height="350"></canvas>
+
+        <div class="game-buttons">
+            <button class="start-btn" id="startBtn">Start Game</button>
+            <button class="restart-btn" id="restartBtn">Restart</button>
+        </div>
+
+        <div class="shop-container" id="shopContainer">
+            <div class="shop-header">
+                🏪 SHOP - Coins: <span id="shopCoins"><span class="coin-icon"></span><span id="shopCoinsDisplay">0</span></span>
+            </div>
+
+            <h4 style="padding-left: 15px; color: #333;">🐦 Bird Skins (<span id="birdPrice">25</span> coins)</h4>
+            <div class="shop-items" id="birdShopItems"></div>
+
+            <h4 style="padding-left: 15px; color: #333;">🌈 Background Skins (<span id="bgPrice">50</span> coins)</h4>
+            <div class="shop-items" id="bgShopItems"></div>
+
+            <h4 style="padding-left: 15px; color: #333;">💎 Pipe Skins (<span id="pipePrice">75</span> coins)</h4>
+            <div class="shop-items" id="pipeShopItems"></div>
+
+            <button class="back-btn" id="closeShopBtn">🏠 Back to Game</button>
+        </div>
+
+        <div class="game-title" id="gameTitle">Flappy Coins 🐦</div>
+        <div class="game-instructions" id="gameInstructions">Press space or click to flap!</div>
+
+        <div class="inventory" id="inventory"></div>
+    </div>
+
+    <script>
+        // Game Configuration
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const gravity = 0.25;
+        const jumpStrength = -6.5;
+
+
+        const pipeSpeed = 3;
+        const pipeGap = 120;
+        const pipeWidth = 50;
+        const groundHeight = 40;
+
+        // Game State
+        let gameRunning = false;
+        let gameOver = false;
+        let frame = 0;
+        let score = 0;
+        let coins = parseInt(localStorage.getItem('flappyCoins')) || 0;
+
+        // Bird
+        const bird = {
+            x: 50,
+            y: 200,
+            velocity: 0,
+            width: 40,
+            height: 40,
+            skin: 'default',
+            activeSkin: false
+        };
+
+        // Pipes array
+        let pipes = [];
+
+        // Shop
+        const shopCoinsDisplay = document.getElementById('shopCoinsDisplay');
+        let selectedBirdIndex = 0;
+        let selectedBgIndex = 0;
+        let selectedPipeIndex = 0;
+        const birdPrice = 25;
+        const bgPrice = 50;
+        const pipePrice = 75;
+
+        // Shop Items
+        const birdSkins = [
+            { index: 0, name: 'Classic Yellow', color: '#FFD700', selected: true },
+            { index: 1, name: 'Red Fire', color: '#FF4444', selected: false },
+            { index: 2, name: 'Blue Ice', color: '#4488FF', selected: false },
+            { index: 3, name: 'Green Forest', color: '#44DD44', selected: false }
+        ];
+
+        const bgSkins = [
+            { index: 0, name: 'Sky Blue', gradient: ['#87CEEB', '#E0F7FA'], selected: true },
+            { index: 1, name: 'Sunset Orange', gradient: ['#FF6B35', '#F7931E'], selected: false },
+            { index: 2, name: 'Night Purple', gradient: ['#2C003E', '#4C1D95'], selected: false },
+            { index: 3, name: 'Desert Yellow', gradient: ['#FFBF00', '#FFFFFF'], selected: false }
+        ];
+
+        const pipeSkins = [
+            { index: 0, name: 'Green Classic', color1: '#4CAF50', color2: '#2E7D32', selected: true },
+            { index: 1, name: 'Pink Neon', color1: '#FF1493', color2: '#C71585', selected: false },
+            { index: 2, name: 'Orange Fire', color1: '#FF4500', color2: '#B22222', selected: false },
+            { index: 3, name: 'Silver Metal', color1: '#C0C0C0', color2: '#808080', selected: false }
+        ];
+
+        // Load saved inventory
+        const birdSkinInventory = JSON.parse(localStorage.getItem('flappyBirdSkins')) || [false, false, false, false];
+        const bgSkinInventory = JSON.parse(localStorage.getItem('flappyBgSkins')) || [true, false, false, false];
+        const pipeSkinInventory = JSON.parse(localStorage.getItem('flappyPipeSkins')) || [true, false, false, false];
+
+        // Apply inventory to bird
+        for (let i = 0; i < 4; i++) {
+            if (birdSkinInventory[i]) {
+                bird.activeSkin = true;
+                bird.skin = 'custom';
+            }
+        }
+
+        // Draw Bird
+        function drawBird(x, y, color) {
+            ctx.fillStyle = color;
+
+            // Body
+            ctx.beginPath();
+            ctx.ellipse(x + 20, y + 20, 20, 25, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Eye
+            ctx.fillStyle = 'white';
+            ctx.beginPath();
+            ctx.arc(x + 28, y + 10, 8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = 'black';
+            ctx.beginPath();
+            ctx.arc(x + 30, y + 10, 3, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Beak
+            ctx.fillStyle = '#FFD700';
+            ctx.beginPath();
+            ctx.moveTo(x + 36, y + 15);
+            ctx.lineTo(x + 48, y + 20);
+            ctx.lineTo(x + 36, y + 25);
+            ctx.fill();
+
+            // Wing
+            ctx.fillStyle = 'white';
+            ctx.beginPath();
+            ctx.ellipse(x + 15, y + 25, 12, 8, -0.3, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        function drawPipes(color1, color2) {
+            pipes.forEach(pipe => {
+                ctx.fillStyle = color1;
+
+                // Top pipe
+                ctx.fillRect(pipe.x, 0, pipe.width, pipe.topHeight);
+
+                // Bottom pipe
+                ctx.fillStyle = color2;
+                ctx.fillRect(pipe.x, canvas.height - pipe.bottomHeight, pipe.width, pipe.bottomHeight);
+
+                // Pipe borders
+                ctx.strokeStyle = '#333';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(pipe.x, 0);
+                ctx.lineTo(pipe.x + pipe.width, 0);
+                ctx.lineTo(pipe.x + pipe.width, canvas.height - pipe.bottomHeight);
+                ctx.lineTo(pipe.x, canvas.height - pipe.bottomHeight);
+                ctx.stroke();
+            });
+
+            // Draw ground
+            ctx.fillStyle = '#654321';
+            ctx.fillRect(0, canvas.height - groundHeight, canvas.width, groundHeight);
+
+            // Ground top border
+            ctx.strokeStyle = '#8B4513';
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.moveTo(0, canvas.height - groundHeight);
+            ctx.lineTo(canvas.width, canvas.height - groundHeight);
+            ctx.stroke();
+
+            // Decorative ground lines
+            ctx.fillStyle = '#DEB887';
+            for (let i = 0; i < canvas.width + pipeSpeed * 2; i += pipeSpeed) {
+                ctx.fillRect(i, canvas.height - groundHeight + 5, 10, groundHeight);
+            }
+        }
+
+        // Draw Background
+        function drawBackground(gradient) {
+            const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height - groundHeight);
+            gradient.addColorStop(0, gradient[0]);
+            gradient.addColorStop(1, gradient[1]);
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height - groundHeight);
+
+            // Clouds for sky background
+            if (gradient[0] === '#87CEEB') {
+                drawClouds();
+            } else if (gradient[0] === '#FF6B35') {
+                drawSunset();
+            } else if (gradient[0] === '#2C003E') {
+                drawStars();
+            }
+        }
+
+        function drawClouds() {
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+            const cloudPositions = [50, 180, 300];
+
+            for (let x of cloudPositions) {
+                // Main cloud
+                ctx.beginPath();
+                ctx.arc(x + 50, 80, 25, 0, Math.PI * 2);
+                ctx.arc(x + 75, 75, 30, 0, Math.PI * 2);
+                ctx.arc(x + 100, 80, 25, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Smaller clouds
+                ctx.beginPath();
+                ctx.arc(x + 20, 90, 15, 0, Math.PI * 2);
+                ctx.arc(x + 80, 90, 18, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function drawSunset() {
+            // Sun
+            const sunSize = 60;
+            for (let i = -1; i < 2; i++) {
+                const x = 40 + i * canvas.width;
+                ctx.beginPath();
+                ctx.arc(x, 150, sunSize, 0, Math.PI * 2);
+                ctx.fillStyle = '#FFD700';
+                ctx.fill();
+
+                // Sun glow
+                ctx.beginPath();
+                ctx.arc(x, 150, sunSize + 20, 0, Math.PI * 2);
+                ctx.strokeStyle = 'rgba(255, 215, 0, 0.3)';
+                ctx.lineWidth = 5;
+                ctx.stroke();
+            }
+        }
+
+        function drawStars() {
+            ctx.fillStyle = '#FFFFFF';
+            for (let i = 0; i < 50; i++) {
+                const x = Math.random() * canvas.width;
+                const y = Math.random() * (canvas.height - groundHeight);
+                const size = Math.random() * 2;
+                ctx.fillRect(x, y, size, size);
+            }
+        }
+
+        function drawPipeSkins(color1, color2) {
+            // Top pipe decoration
+            ctx.fillStyle = '#87CEEB';
+            ctx.fillRect(0, 0, canvas.width, 10);
+
+            // Bottom pipe decoration
+            ctx.fillStyle = '#654321';
+            ctx.fillRect(0, canvas.height - groundHeight, canvas.width, 10);
+
+            // Decorative elements
+            const positions = [75, 175, 275, 375];
+            for (let x of positions) {
+                // Pipe cap on top
+                ctx.fillStyle = color1;
+                ctx.fillRect(x - pipeWidth/4, 0, pipeWidth/2, 20);
+
+                // Pipe cap on bottom
+                ctx.fillStyle = color2;
+                ctx.fillRect(x - pipeWidth/4, canvas.height - groundHeight + 5, pipeWidth/2, 15);
+
+                // Highlight stripes
+                ctx.strokeStyle = '#FFFFFF';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([5, 3]);
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x + pipeWidth/2, 0);
+                ctx.moveTo(x, canvas.height - groundHeight + 5);
+                ctx.lineTo(x + pipeWidth/2, canvas.height - groundHeight + 5);
+                ctx.stroke();
+                ctx.setLineDash([]);
+            }
+        }
+
+        // Draw Shop Items
+        function renderShop() {
+            const birdItemsContainer = document.getElementById('birdShopItems');
+            const bgItemsContainer = document.getElementById('bgShopItems');
+            const pipeItemsContainer = document.getElementById('pipeShopItems');
+
+            birdSkins.forEach((item, index) => {
+                const el = document.createElement('div');
+                el.className = 'shop-item';
+                if (selectedBirdIndex === index) el.classList.add('selected');
+                el.innerHTML = `
+                    <div class="shop-icon" style="background: ${item.color}"></div>
+                    <h4>${item.name}</h4>
+                    <p>Buy for $${birdPrice}</p>
+                `;
+                el.onclick = () => buyBirdSkins(index);
+                birdItemsContainer.appendChild(el);
+            });
+
+            bgSkins.forEach((item, index) => {
+                const el = document.createElement('div');
+                el.className = 'shop-item';
+                if (selectedBgIndex === index) el.classList.add('selected');
+                const gradientStr = item.gradient.join(', ');
+                el.style.background = `linear-gradient(135deg, ${gradientStr[0]} 0%, ${gradientStr[1]} 100%)`;
+
+                el.innerHTML = `
+                    <div class="shop-icon" style="background: linear-gradient(135deg, ${item.gradient[0]}, ${item.gradient[1]})"></div>
+                    <h4>${item.name}</h4>
+                    <p>Buy for $${bgPrice}</p>
+                `;
+                el.onclick = () => buyBackgroundSkins(index);
+                bgItemsContainer.appendChild(el);
+            });
+
+            pipeSkins.forEach((item, index) => {
+                const el = document.createElement('div');
+                el.className = 'shop-item';
+                if (selectedPipeIndex === index) el.classList.add('selected');
+                el.style.background = `linear-gradient(180deg, ${item.color1} 0%, ${item.color2} 100%)`;
+
+                el.innerHTML = `
+                    <div class="shop-icon" style="background: linear-gradient(180deg, ${item.color1}, ${item.color2})"></div>
+                    <h4>${item.name}</h4>
+                    <p>Buy for $${pipePrice}</p>
+                `;
+                el.onclick = () => buyPipeSkins(index);
+                pipeItemsContainer.appendChild(el);
+            });
+
+            document.getElementById('shopCoinsDisplay').textContent = coins;
+        }
+
+        function updateShop() {
+            shopCoinsDisplay.textContent = coins;
+            renderShop();
+        }
+
+        // Buy Functions
+        function buyBirdSkins(index) {
+            const cost = birdPrice * 4; // All skins at once
+            if (coins >= cost) {
+                coins -= cost;
+                for (let i = 0; i < 4; i++) {
+                    birdSkinInventory[i] = true;
+                }
+                localStorage.setItem('flappyBirdSkins', JSON.stringify(birdSkinInventory));
+                alert('You bought all bird skins!');
+            } else {
+                alert(`Not enough coins! Need ${cost} coins.`);
+            }
+            updateShop();
+        }
+
+        function buyBackgroundSkins(index) {
+            const cost = bgPrice * 4;
+            if (coins >= cost) {
+                coins -= cost;
+                for (let i = 0; i < 4; i++) {
+                    bgSkinInventory[i] = true;
+                }
+                localStorage.setItem('flappyBgSkins', JSON.stringify(bgSkinInventory));
+                alert('You bought all background skins!');
+            } else {
+                alert(`Not enough coins! Need ${cost} coins.`);
+            }
+            updateShop();
+        }
+
+        function buyPipeSkins(index) {
+            const cost = pipePrice * 4;
+            if (coins >= cost) {
+                coins -= cost;
+                for (let i = 0; i < 4; i++) {
+                    pipeSkinInventory[i] = true;
+                }
+                localStorage.setItem('flappyPipeSkins', JSON.stringify(pipeSkinInventory));
+                alert('You bought all pipe skins!');
+            } else {
+                alert(`Not enough coins! Need ${cost} coins.`);
+            }
+            updateShop();
+        }
+
+        function selectBird(index) {
+            selectedBirdIndex = index;
+            for (let i = 0; i < 4; i++) {
+                document.querySelectorAll('#birdShopItems .shop-item')[i].classList.remove('selected');
+            }
+            document.querySelectorAll('#birdShopItems .shop-item')[index].classList.add('selected');
+
+            // Apply the selected skin immediately
+            const item = birdSkins[index];
+            bird.activeSkin = true;
+            bird.skin = index === 0 ? 'default' : item.name;
+        }
+
+        function selectBackground(index) {
+            selectedBgIndex = index;
+            for (let i = 0; i < 4; i++) {
+                document.querySelectorAll('#bgShopItems .shop-item')[i].classList.remove('selected');
+            }
+            document.querySelectorAll('#bgShopItems .shop-item')[index].classList.add('selected');
+
+            // Apply the selected skin immediately
+            const item = bgSkins[index];
+        }
+
+        function selectPipe(index) {
+            selectedPipeIndex = index;
+            for (let i = 0; i < 4; i++) {
+                document.querySelectorAll('#pipeShopItems .shop-item')[i].classList.remove('selected');
+            }
+            document.querySelectorAll('#pipeShopItems .shop-item')[index].classList.add('selected');
+
+            // Apply the selected skin immediately
+            const item = pipeSkins[index];
+        }
+
+        // Draw Inventory
+        function drawInventory() {
+            const inventoryContainer = document.getElementById('inventory');
+
+            // Bird skins
+            const birdLabel = document.createElement('div');
+            birdLabel.textContent = '🐦 Bird Skins:';
+            birdLabel.style.textAlign = 'center';
+            birdLabel.style.marginBottom = '10px';
+            birdLabel.style.fontSize = '14px';
+            inventoryContainer.appendChild(birdLabel);
+
+            for (let i = 0; i < 4; i++) {
+                const el = document.createElement('div');
+                el.className = 'inventory-item';
+                if (i === 0) {
+                    el.style.background = birdSkins[0].color;
+                    el.title = 'Classic Yellow';
+                } else if (i === 1) {
+                    el.style.background = birdSkins[1].color;
+                    el.title = 'Red Fire';
+                } else if (i === 2) {
+                    el.style.background = birdSkins[2].color;
+                    el.title = 'Blue Ice';
+                } else {
+                    el.style.background = birdSkins[3].color;
+                    el.title = 'Green Forest';
+                }
+
+                if (birdSkinInventory[i] && i === selectedBirdIndex) {
+                    el.classList.add('active-skin');
+                }
+
+                el.onclick = () => selectBird(i);
+                inventoryContainer.appendChild(el);
+            }
+
+            // Background skins
+            const bgLabel = document.createElement('div');
+            bgLabel.textContent = '🌈 Background:';
+            bgLabel.style.textAlign = 'center';
+            bgLabel.style.marginBottom = '10px';
+            bgLabel.style.fontSize = '14px';
+            inventoryContainer.appendChild(bgLabel);
+
+            for (let i = 0; i < 4; i++) {
+                const el = document.createElement('div');
+                el.className = 'inventory-item';
+
+                if (i === 0) {
+                    const gradientStr = bgSkins[0].gradient.join(', ');
+                    el.style.background = `linear-gradient(135deg, ${bgSkins[0].gradient[0]}, ${bgSkins[0].gradient[1]})`;
+                    el.title = 'Sky Blue';
+                } else if (i === 1) {
+                    const gradientStr = bgSkins[1].gradient.join(', ');
+                    el.style.background = `linear-gradient(135deg, ${bgSkins[1].gradient[0]}, ${bgSkins[1].gradient[1]})`;
+                    el.title = 'Sunset Orange';
+                } else if (i === 2) {
+                    const gradientStr = bgSkins[2].gradient.join(', ');
+                    el.style.background = `linear-gradient(135deg, ${bgSkins[2].gradient[0]}, ${bgSkins[2].gradient[1]})`;
+                    el.title = 'Night Purple';
+                } else {
+                    const gradientStr = bgSkins[3].gradient.join(', ');
+                    el.style.background = `linear-gradient(135deg, ${bgSkins[3].gradient[0]}, ${bgSkins[3].gradient[1]})`;
+                    el.title = 'Desert Yellow';
+                }
+
+                if (bgSkinInventory[i] && i === selectedBgIndex) {
+                    el.classList.add('active-skin');
+                }
+
+                el.onclick = () => selectBackground(i);
+                inventoryContainer.appendChild(el);
+            }
+
+            // Pipe skins
+            const pipeLabel = document.createElement('div');
+            pipeLabel.textContent = '💎 Pipes:';
+            pipeLabel.style.textAlign = 'center';
+            pipeLabel.style.marginBottom = '10px';
+            pipeLabel.style.fontSize = '14px';
+            inventoryContainer.appendChild(pipeLabel);
+
+            for (let i = 0; i < 4; i++) {
+                const el = document.createElement('div');
+                el.className = 'inventory-item';
+
+                if (i === 0) {
+                    el.style.background = `linear-gradient(180deg, ${pipeSkins[0].color1}, ${pipeSkins[0].color2})`;
+                    el.title = 'Green Classic';
+                } else if (i === 1) {
+                    el.style.background = `linear-gradient(180deg, ${pipeSkins[1].color1}, ${pipeSkins[1].color2})`;
+                    el.title = 'Pink Neon';
+                } else if (i === 2) {
+                    el.style.background = `linear-gradient(180deg, ${pipeSkins[2].color1}, ${pipeSkins[2].color2})`;
+                    el.title = 'Orange Fire';
+                } else {
+                    el.style.background = `linear-gradient(180deg, ${pipeSkins[3].color1}, ${pipeSkins[3].color2})`;
+                    el.title = 'Silver Metal';
+                }
+
+                if (pipeSkinInventory[i] && i === selectedPipeIndex) {
+                    el.classList.add('active-skin');
+                }
+
+                el.onclick = () => selectPipe(i);
+                inventoryContainer.appendChild(el);
+            }
+        }
+
+        // Game Functions
+        function spawnPipe() {
+            const minHeight = 50;
+            const maxHeight = canvas.height - groundHeight - pipeGap - minHeight;
+            const topHeight = Math.floor(Math.random() * (maxHeight - minHeight + 1)) + minHeight;
+
+            pipes.push({
+                x: canvas.width,
+                y: 0,
+                topHeight: topHeight,
+                bottomHeight: canvas.height - groundHeight - pipeGap - topHeight,
+                width: pipeWidth,
+                color1: '#4CAF50',
+                color2: '#2E7D32'
+            });
+        }
+
+        function checkCollision() {
+            const birdBottom = bird.y + bird.height;
+
+            for (let pipe of pipes) {
+                // Check if bird hits any pipe
+                if (bird.x < pipe.x + pipe.width &&
+                    bird.x + bird.width > pipe.x &&
+                    (bird.y < pipe.topHeight || bird.y + bird.height > canvas.height - groundHeight - pipe.bottomHeight)) {
+                    return true;
+                }
+            }
+
+            // Check if bird hits ground
+            if (bird.y + bird.height > canvas.height - groundHeight) {
+                return true;
+            }
+
+            // Check if bird flies over pipes
+            if (bird.y < 0 || bird.y > canvas.height - groundHeight) {
+                return true;
+            }
+
+            return false;
+        }
+
+        function resetGame() {
+            bird.y = 200;
+            bird.velocity = 0;
+            pipes = [];
+            score = 0;
+            frame = 0;
+            document.getElementById('score').textContent = '0';
+            document.getElementById('gameInstructions').textContent = 'Press space or click to flap!';
+        }
+
+        function startGame() {
+            if (gameRunning) return;
+
+            resetGame();
+            gameRunning = true;
+            document.getElementById('startBtn').textContent = 'Restarting...';
+            document.getElementById('startBtn').disabled = true;
+        }
+
+        // Game Loop
+        function gameLoop() {
+            if (!gameRunning) return;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Apply selected skin colors
+            const currentBgGradient = bgSkins[selectedBgIndex].gradient;
+            drawBackground(currentBgGradient);
+
+            if (frame % 120 === 0 && pipes.length < 6) {
+                spawnPipe();
+            }
+
+            drawPipes(pipeSkins[selectedPipeIndex].color1, pipeSkins[selectedPipeIndex].color2);
+
+            // Update bird position
+            bird.velocity += gravity;
+            bird.y += bird.velocity;
+
+            // Check collision
+            if (checkCollision()) {
+                gameRunning = false;
+                gameOver = true;
+
+                // Draw game over message
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                ctx.fillStyle = 'white';
+                ctx.font = 'bold 48px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText('GAME OVER', canvas.width/2, canvas.height/2 - 20);
+
+                ctx.font = '24px Arial';
+                ctx.fillText(`Score: ${score}`, canvas.width/2, canvas.height/2 + 15);
+                ctx.fillText('Press Restart to play again', canvas.width/2, canvas.height/2 + 60);
+
+                // Calculate coins earned (1 coin per 3 points)
+                const coinsEarned = Math.floor(score / 3);
+                coins += coinsEarned;
+                localStorage.setItem('flappyCoins', coins.toString());
+
+                document.getElementById('shopCoinsDisplay').textContent = coins;
+                shopCoinsDisplay.textContent = coins;
+
+                // Update inventory display
+                for (let i = 0; i < 4; i++) {
+                    birdSkinInventory[i] = false;
+                    bgSkinInventory[i] = false;
+                    pipeSkinInventory[i] = false;
+                }
+                localStorage.setItem('flappyBirdSkins', JSON.stringify(birdSkinInventory));
+                localStorage.setItem('flappyBgSkins', JSON.stringify(bgSkinInventory));
+                localStorage.setItem('flappyPipeSkins', JSON.stringify(pipeSkinInventory));
+
+                // Reset bird to default for inventory update
+                bird.skin = 'default';
+                bird.activeSkin = false;
+
+                drawInventory();
+            } else {
+                // Add score
+                if (frame % 10 === 0) {
+                    score++;
+                    document.getElementById('score').textContent = score;
+
+                    // Earn coins every 5 points
+                    if (Math.floor(score / 5) > Math.floor((score - 5) / 5)) {
+                        const coinsEarned = 1;
+                        coins += coinsEarned;
+                        localStorage.setItem('flappyCoins', coins.toString());
+                        shopCoinsDisplay.textContent = coins;
+                    }
+                }
+
+                // Draw bird with current skin color
+                drawBird(bird.x, bird.y, bird.skin === 'custom' ? birdSkins[selectedBirdIndex].color : birdSkinInventory[0] ? birdSkins[1].color : birdSkins[0].color);
+            }
+
+            frame++;
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Event Listeners
+        document.getElementById('startBtn').addEventListener('click', startGame);
+        document.getElementById('restartBtn').addEventListener('click', () => {
+            if (gameOver) {
+                resetGame();
+                gameRunning = true;
+                gameOver = false;
+                document.getElementById('gameTitle').textContent = 'Flappy Coins 🐦';
+            } else {
+                resetGame();
+                gameRunning = true;
+                document.getElementById('gameTitle').textContent = 'Flappy Coins 🐦';
+            }
+        });
+
+        canvas.addEventListener('click', () => {
+            if (gameRunning) {
+                bird.velocity += jumpStrength;
+            }
+        });
+
+        // Touch support
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            if (gameRunning) {
+                bird.velocity += jumpStrength;
+            }
+        }, { passive: false });
+
+        // Keyboard controls
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' || e.code === 'ArrowUp') {
+                if (gameRunning || !gameOver) {
+                    bird.velocity += jumpStrength;
+                }
+            }
+        });
+
+        document.getElementById('closeShopBtn').addEventListener('click', () => {
+            document.getElementById('shopContainer').classList.remove('active');
+        });
+
+        // Initialize - wait for canvas to be ready
+        setTimeout(() => {
+            if (canvas.getContext) {
+                renderShop();
+                drawInventory();
+                resetGame();
+                gameRunning = false;
+                gameOver = false;
+                gameLoop();
+            }
+        }, 100);
+
+        function updateInventory() {
+            drawInventory();
+        }
+    </script>
+</body>
+</html>
